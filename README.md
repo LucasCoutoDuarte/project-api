@@ -22,6 +22,7 @@ project-api/
 │   ├── app.js                 # Configuração do Express
 │   ├── middlewares/
 │   │   ├── erros.js           # Respostas de erro em JSON
+│   │   ├── exigirLogin.js     # Login para ver os cadastros
 │   │   └── validarCadastro.js # Validação dos dados
 │   └── routes/
 │       └── cadastros.js       # Rotas de cadastro
@@ -56,15 +57,23 @@ npm install
 
 ### Variáveis de Ambiente
 
-Opcional. Para mudar a porta, copie o modelo e edite o valor:
+Copie o modelo e defina uma senha em `ADMIN_SENHA`. Sem usuário e senha, o servidor não inicia.
 
 ```bash
 cp .env.example .env
 ```
 
-| Variável | Padrão | Descrição         |
-|----------|--------|-------------------|
-| `PORT`   | `3000` | Porta do servidor |
+| Variável        | Obrigatória | Descrição                              |
+|-----------------|-------------|----------------------------------------|
+| `ADMIN_USUARIO` | Sim         | Usuário para consultar os cadastros    |
+| `ADMIN_SENHA`   | Sim         | Senha para consultar os cadastros      |
+| `PORT`          | Não         | Porta do servidor (padrão: `3000`)     |
+
+Use uma senha longa e aleatória. Este comando gera uma:
+
+```bash
+node -p "crypto.randomBytes(24).toString('base64url')"
+```
 
 ### Rodando o servidor
 
@@ -80,7 +89,17 @@ O servidor estará disponível em: `http://localhost:3000`
 ## 📌 Rotas da API
 
 ### `GET /cadastros`
-Retorna todos os profissionais cadastrados.
+Retorna todos os profissionais cadastrados. 🔒 Exige login.
+
+O login usa HTTP Basic, com o usuário e a senha definidos no `.env`:
+
+```bash
+curl -u admin http://localhost:3000/cadastros   # o curl pede a senha
+```
+
+No navegador, a janela de login aparece sozinha.
+
+> Em produção, use sempre HTTPS: o HTTP Basic não criptografa a senha.
 
 **Resposta de exemplo:**
 ```json
@@ -98,7 +117,7 @@ Retorna todos os profissionais cadastrados.
 ---
 
 ### `POST /cadastros`
-Cadastra um novo profissional voluntário.
+Cadastra um novo profissional voluntário. Não exige login.
 
 **Body (JSON):**
 ```json
@@ -150,6 +169,7 @@ Todos os erros são retornados em JSON:
 | Status | Quando acontece                                       |
 |--------|-------------------------------------------------------|
 | `400`  | Dados inválidos, JSON malformado ou corpo não JSON    |
+| `401`  | Usuário ou senha ausentes ou incorretos               |
 | `404`  | Rota inexistente                                      |
 | `413`  | Corpo da requisição maior que 100 KB                  |
 | `500`  | Erro interno do servidor                              |
@@ -172,7 +192,7 @@ npm run lint   # verificação do código
 ### Testando com Postman
 
 1. Abra o Postman
-2. Crie uma requisição `GET` para `http://localhost:3000/cadastros`
+2. Crie uma requisição `GET` para `http://localhost:3000/cadastros` e, na aba **Authorization**, escolha **Basic Auth** e preencha o usuário e a senha
 3. Crie uma requisição `POST` para `http://localhost:3000/cadastros` com o body em JSON
 
 ---
