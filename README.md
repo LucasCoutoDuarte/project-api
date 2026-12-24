@@ -1,103 +1,86 @@
-# 🏥 API de Cadastro — Médicos e Dentistas Voluntários
+# API de Cadastro de Voluntários da Saúde
 
-API REST desenvolvida com **Node.js** e **Express** para cadastro de profissionais voluntários (médicos e dentistas) que desejam participar de ações sociais de saúde.
+[![CI](https://github.com/LucasCoutoDuarte/project-api/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasCoutoDuarte/project-api/actions/workflows/ci.yml)
 
----
+API REST em Node.js e Express para cadastrar médicos e dentistas que querem participar como voluntários de ações sociais de saúde.
 
-## 🚀 Tecnologias Utilizadas
+Qualquer pessoa pode enviar um cadastro. A lista de cadastros contém dados pessoais e só pode ser consultada com usuário e senha.
 
-- [Node.js](https://nodejs.org/)
-- [Express](https://expressjs.com/)
-- [dotenv](https://www.npmjs.com/package/dotenv)
-- [Nodemon](https://nodemon.io/) *(ambiente de desenvolvimento)*
+## Sumário
 
----
+- [Como executar](#como-executar)
+- [Configuração](#configuração)
+- [Uso da API](#uso-da-api)
+- [Desenvolvimento](#desenvolvimento)
+- [Limitações](#limitações)
+- [Autor e licença](#autor-e-licença)
 
-## 📁 Estrutura do Projeto
+## Como executar
 
-```
-project-api/
-├── server.js        # Arquivo principal da aplicação
-├── .env             # Variáveis de ambiente
-├── .gitignore       # Arquivos ignorados pelo Git
-├── package.json     # Dependências e scripts
-└── README.md        # Documentação do projeto
-```
+É necessário ter o [Node.js](https://nodejs.org/) 22.13 ou superior.
 
----
+1. Clone o repositório e instale as dependências:
 
-## ⚙️ Como Executar o Projeto
+   ```bash
+   git clone https://github.com/LucasCoutoDuarte/project-api.git
+   cd project-api
+   npm install
+   ```
 
-### Pré-requisitos
+2. Crie o arquivo de configuração:
 
-- Node.js instalado
-- npm instalado
+   ```bash
+   cp .env.example .env
+   ```
 
-### Instalação
+3. Gere uma senha e coloque o resultado em `ADMIN_SENHA`, no arquivo `.env`:
+
+   ```bash
+   node -p "crypto.randomBytes(24).toString('base64url')"
+   ```
+
+4. Inicie o servidor:
+
+   ```bash
+   npm start
+   ```
+
+A API fica disponível em `http://localhost:3000`.
+
+## Configuração
+
+As variáveis são lidas do ambiente ou do arquivo `.env`, que não é enviado ao Git.
+
+| Variável        | Obrigatória | Padrão | Descrição                           |
+|-----------------|-------------|--------|-------------------------------------|
+| `ADMIN_USUARIO` | Sim         | —      | Usuário para consultar os cadastros |
+| `ADMIN_SENHA`   | Sim         | —      | Senha para consultar os cadastros   |
+| `PORT`          | Não         | `3000` | Porta do servidor                   |
+
+Sem `ADMIN_USUARIO` e `ADMIN_SENHA`, o servidor não inicia.
+
+## Uso da API
+
+| Método | Rota         | Login | Descrição                  |
+|--------|--------------|-------|----------------------------|
+| `POST` | `/cadastros` | Não   | Cadastra um voluntário     |
+| `GET`  | `/cadastros` | Sim   | Lista todos os cadastros   |
+
+### Criar um cadastro
 
 ```bash
-# Clone o repositório
-git clone https://github.com/seu-usuario/project-api.git
-
-# Acesse a pasta do projeto
-cd project-api
-
-# Instale as dependências
-npm install
-```
-
-### Variáveis de Ambiente
-
-Crie um arquivo `.env` na raiz do projeto com o seguinte conteúdo:
-
-```env
-PORT=3000
-```
-
-### Rodando o servidor
-
-```bash
-npm run dev
-```
-
-O servidor estará disponível em: `http://localhost:3000`
-
----
-
-## 📌 Rotas da API
-
-### `GET /cadastros`
-Retorna todos os profissionais cadastrados.
-
-**Resposta de exemplo:**
-```json
-[
-  {
-    "id": 1,
+curl -X POST http://localhost:3000/cadastros \
+  -H "Content-Type: application/json" \
+  -d '{
     "nome": "João Silva",
     "email": "joao@email.com",
     "telefone": "11999998888",
     "mensagem": "Quero ser voluntário"
-  }
-]
+  }'
 ```
 
----
+Resposta `201 Created`:
 
-### `POST /cadastros`
-Cadastra um novo profissional voluntário.
-
-**Body (JSON):**
-```json
-{
-  "nome": "João Silva",
-  "email": "joao@email.com",
-  "telefone": "11999998888",
-  "mensagem": "Quero ser voluntário"
-}
-```
-
-**Resposta de sucesso (201):**
 ```json
 {
   "message": "Cadastro criado com sucesso",
@@ -111,35 +94,94 @@ Cadastra um novo profissional voluntário.
 }
 ```
 
----
+Todos os campos são enviados como texto:
 
-## ✅ Validações
+| Campo      | Obrigatório | Regra                                        |
+|------------|-------------|----------------------------------------------|
+| `nome`     | Sim         | Pelo menos 3 caracteres                      |
+| `email`    | Sim         | E-mail em formato válido                     |
+| `telefone` | Sim         | 10 ou 11 dígitos, sem espaços nem pontuação  |
+| `mensagem` | Não         | Até 500 caracteres; `null` quando não enviada |
 
-| Campo      | Regra                                      |
-|------------|--------------------------------------------|
-| `nome`     | Obrigatório, mínimo de 3 caracteres        |
-| `email`    | Obrigatório, deve ser um e-mail válido     |
-| `telefone` | Obrigatório, deve ter 10 ou 11 dígitos     |
-| `mensagem` | Opcional, máximo de 500 caracteres         |
+Espaços no começo e no fim de `nome`, `email` e `telefone` são removidos.
 
-Em caso de erro de validação, a API retorna status `400` com a mensagem correspondente.
+### Listar os cadastros
 
----
+Esta rota usa autenticação HTTP Basic, com o usuário e a senha definidos na configuração. O `curl` pede a senha ao executar o comando:
 
-## 🗃️ Armazenamento
+```bash
+curl -u admin http://localhost:3000/cadastros
+```
 
-Os dados são armazenados **em memória** utilizando um array JavaScript. As informações são perdidas ao reiniciar o servidor.
+Resposta `200 OK`:
 
----
+```json
+[
+  {
+    "id": 1,
+    "nome": "João Silva",
+    "email": "joao@email.com",
+    "telefone": "11999998888",
+    "mensagem": "Quero ser voluntário"
+  }
+]
+```
 
-## 🧪 Testando com Postman
+No navegador, a janela de login aparece sozinha. No Postman, escolha **Basic Auth** na aba **Authorization**.
 
-1. Abra o Postman
-2. Crie uma requisição `GET` para `http://localhost:3000/cadastros`
-3. Crie uma requisição `POST` para `http://localhost:3000/cadastros` com o body em JSON
+> [!IMPORTANT]
+> Em produção, use sempre HTTPS. A autenticação HTTP Basic não criptografa a senha.
 
----
+### Erros
 
-## 👨‍💻 Autor
+Todos os erros são devolvidos em JSON, no mesmo formato:
 
-Desenvolvido por **Lucas Couto Duarte**.
+```json
+{
+  "error": "O campo email é obrigatório e deve ser um email válido."
+}
+```
+
+| Status | Quando acontece                                              |
+|--------|--------------------------------------------------------------|
+| `400`  | Dados inválidos, JSON malformado ou corpo que não é JSON     |
+| `401`  | Usuário ou senha ausentes ou incorretos                      |
+| `404`  | Rota inexistente                                             |
+| `413`  | Corpo da requisição maior que 100 KB                         |
+| `500`  | Erro interno do servidor                                     |
+
+## Desenvolvimento
+
+| Comando        | O que faz                                              |
+|----------------|--------------------------------------------------------|
+| `npm run dev`  | Inicia o servidor e o reinicia a cada alteração        |
+| `npm test`     | Executa os testes automatizados                        |
+| `npm run lint` | Verifica o código com o ESLint                         |
+
+O GitHub Actions executa o lint e os testes no Node.js 22, 24 e 26 a cada pull request e a cada alteração na `main`.
+
+```
+project-api/
+├── .github/workflows/ci.yml       # Lint e testes no GitHub Actions
+├── src/
+│   ├── app.js                     # Configuração do Express
+│   ├── middlewares/
+│   │   ├── erros.js               # Respostas de erro em JSON
+│   │   ├── exigirLogin.js         # Autenticação HTTP Basic
+│   │   └── validarCadastro.js     # Validação dos dados
+│   └── routes/
+│       └── cadastros.js           # Rotas de cadastro
+├── test/
+│   └── cadastros.test.js          # Testes automatizados
+├── .env.example                   # Modelo de configuração
+└── server.js                      # Ponto de entrada
+```
+
+## Limitações
+
+- Os cadastros ficam em memória e são perdidos quando o servidor reinicia.
+- Há um único usuário administrador, e as tentativas de login não têm limite.
+
+## Autor e licença
+
+Desenvolvido por [Lucas Couto Duarte](https://github.com/LucasCoutoDuarte). Licença ISC, conforme o `package.json`.
