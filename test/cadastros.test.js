@@ -9,11 +9,13 @@ const VALIDO = {
     mensagem: 'Quero ser voluntário'
 };
 
+const LOGIN = { usuario: 'admin', senha: 'sênha:segura' };
+
 let servidor;
 let url;
 
 beforeEach(async () => {
-    servidor = criarApp().listen(0);
+    servidor = criarApp(LOGIN).listen(0);
     await new Promise((resolve) => servidor.once('listening', resolve));
     url = `http://localhost:${servidor.address().port}`;
 });
@@ -32,14 +34,52 @@ async function enviar(corpo, contentType = 'application/json') {
     return { status: resposta.status, corpo: await resposta.json() };
 }
 
+function basic(texto) {
+    return `Basic ${Buffer.from(texto).toString('base64')}`;
+}
+
+function pedirLista(authorization) {
+    return fetch(`${url}/cadastros`, { headers: authorization ? { Authorization: authorization } : {} });
+}
+
 async function listar() {
-    const resposta = await fetch(`${url}/cadastros`);
+    const resposta = await pedirLista(basic(`${LOGIN.usuario}:${LOGIN.senha}`));
     assert.equal(resposta.status, 200);
     return resposta.json();
 }
 
 test('a lista começa vazia', async () => {
     assert.deepEqual(await listar(), []);
+});
+
+test('a lista exige usuário e senha corretos', async () => {
+    await enviar(VALIDO);
+
+    const recusados = [
+        undefined,
+        'Basic',
+        'Basic %%%',
+        `Bearer ${LOGIN.senha}`,
+        basic(''),
+        basic(':'),
+        basic(LOGIN.usuario),
+        basic(`${LOGIN.usuario}:`),
+        basic(`${LOGIN.usuario}:errada`),
+        basic(`outro:${LOGIN.senha}`)
+    ];
+
+    for (const authorization of recusados) {
+        const resposta = await pedirLista(authorization);
+        assert.equal(resposta.status, 401, String(authorization));
+        assert.match(resposta.headers.get('WWW-Authenticate'), /^Basic /);
+        assert.deepEqual(await resposta.json(), { error: 'Usuário ou senha ausentes ou incorretos.' });
+    }
+});
+
+test('a API não inicia sem usuário e senha configurados', () => {
+    for (const login of [undefined, {}, { usuario: 'admin' }, { usuario: 'admin', senha: '' }, { senha: 'segura' }]) {
+        assert.throws(() => criarApp(login), /ADMIN_USUARIO e ADMIN_SENHA/);
+    }
 });
 
 test('cria cadastros com ids em sequência e os lista', async () => {
