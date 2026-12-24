@@ -1,20 +1,34 @@
 {
   "name": "project-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "API REST para cadastro de médicos e dentistas voluntários",
+  "main": "server.js",
   "scripts": {
-    "dev": "nodemon server.js"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "lint": "eslint .",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "api",
+    "rest",
+    "express",
+    "voluntariado"
+  ],
+  "author": "Lucas Couto Duarte",
   "license": "ISC",
   "type": "commonjs",
+  "engines": {
+    "node": ">=22.13"
+  },
   "dependencies": {
     "dotenv": "^17.3.1",
     "express": "^5.2.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
   }
 }

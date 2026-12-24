@@ -9,7 +9,7 @@ API REST desenvolvida com **Node.js** e **Express** para cadastro de profissiona
 - [Node.js](https://nodejs.org/)
 - [Express](https://expressjs.com/)
 - [dotenv](https://www.npmjs.com/package/dotenv)
-- [Nodemon](https://nodemon.io/) *(ambiente de desenvolvimento)*
+- [ESLint](https://eslint.org/) *(ambiente de desenvolvimento)*
 
 ---
 
@@ -17,11 +17,20 @@ API REST desenvolvida com **Node.js** e **Express** para cadastro de profissiona
 
 ```
 project-api/
-├── server.js        # Arquivo principal da aplicação
-├── .env             # Variáveis de ambiente
-├── .gitignore       # Arquivos ignorados pelo Git
-├── package.json     # Dependências e scripts
-└── README.md        # Documentação do projeto
+├── .github/workflows/ci.yml   # Lint e testes automáticos no GitHub
+├── src/
+│   ├── app.js                 # Configuração do Express
+│   ├── middlewares/
+│   │   ├── erros.js           # Respostas de erro em JSON
+│   │   └── validarCadastro.js # Validação dos dados
+│   └── routes/
+│       └── cadastros.js       # Rotas de cadastro
+├── test/
+│   └── cadastros.test.js      # Testes automatizados
+├── .env.example               # Modelo das variáveis de ambiente
+├── eslint.config.js           # Regras do lint
+├── package.json               # Dependências e scripts
+└── server.js                  # Ponto de entrada da aplicação
 ```
 
 ---
@@ -30,14 +39,13 @@ project-api/
 
 ### Pré-requisitos
 
-- Node.js instalado
-- npm instalado
+- Node.js 22.13 ou superior (já inclui o npm)
 
 ### Instalação
 
 ```bash
 # Clone o repositório
-git clone https://github.com/seu-usuario/project-api.git
+git clone https://github.com/LucasCoutoDuarte/project-api.git
 
 # Acesse a pasta do projeto
 cd project-api
@@ -48,16 +56,21 @@ npm install
 
 ### Variáveis de Ambiente
 
-Crie um arquivo `.env` na raiz do projeto com o seguinte conteúdo:
+Opcional. Para mudar a porta, copie o modelo e edite o valor:
 
-```env
-PORT=3000
+```bash
+cp .env.example .env
 ```
+
+| Variável | Padrão | Descrição         |
+|----------|--------|-------------------|
+| `PORT`   | `3000` | Porta do servidor |
 
 ### Rodando o servidor
 
 ```bash
-npm run dev
+npm run dev   # reinicia sozinho a cada alteração
+npm start     # execução normal
 ```
 
 O servidor estará disponível em: `http://localhost:3000`
@@ -119,10 +132,27 @@ Cadastra um novo profissional voluntário.
 |------------|--------------------------------------------|
 | `nome`     | Obrigatório, mínimo de 3 caracteres        |
 | `email`    | Obrigatório, deve ser um e-mail válido     |
-| `telefone` | Obrigatório, deve ter 10 ou 11 dígitos     |
-| `mensagem` | Opcional, máximo de 500 caracteres         |
+| `telefone` | Obrigatório, texto com 10 ou 11 dígitos    |
+| `mensagem` | Opcional, texto de até 500 caracteres      |
 
-Em caso de erro de validação, a API retorna status `400` com a mensagem correspondente.
+Espaços no começo e no fim de `nome`, `email` e `telefone` são removidos.
+
+## ⚠️ Erros
+
+Todos os erros são retornados em JSON:
+
+```json
+{
+  "error": "O campo email é obrigatório e deve ser um email válido."
+}
+```
+
+| Status | Quando acontece                                       |
+|--------|-------------------------------------------------------|
+| `400`  | Dados inválidos, JSON malformado ou corpo não JSON    |
+| `404`  | Rota inexistente                                      |
+| `413`  | Corpo da requisição maior que 100 KB                  |
+| `500`  | Erro interno do servidor                              |
 
 ---
 
@@ -132,7 +162,14 @@ Os dados são armazenados **em memória** utilizando um array JavaScript. As inf
 
 ---
 
-## 🧪 Testando com Postman
+## 🧪 Testes
+
+```bash
+npm test       # testes automatizados
+npm run lint   # verificação do código
+```
+
+### Testando com Postman
 
 1. Abra o Postman
 2. Crie uma requisição `GET` para `http://localhost:3000/cadastros`
